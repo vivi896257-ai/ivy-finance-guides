@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2027 生小孩新制試算</title>
+<style>
+  /* ── 沿用 Ivy 圖卡系統色票，與各懶人包內頁同一套 ── */
+  :root {
+    --ground:#F3F1E4; --surface:#FCFDF5; --chip:#E9E6DB; --line:#DEDACD;
+    --ink:#1A1A16; --ink-soft:#6C6860; --accent:#B86048; --key:#C9603F;
+    --good:#4EA86C; --warn:#C65842; --on-accent:#FFF0E1;
+    --shadow: 0 2px 10px rgba(26,26,22,.07), 0 8px 28px rgba(26,26,22,.05);
+    --wm-color:#1A1A16; --wm-alpha:.075;
+    --font-sans: "Noto Sans TC","PingFang TC","Hiragino Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+    --font-serif: "Noto Serif TC","Songti TC","PingFang TC",serif;
+    --step: clamp(.9rem,.86rem + .2vw,1rem);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground:#16150F; --surface:#211F17; --chip:#2C2920; --line:#343126;
+      --ink:#F1EEE2; --ink-soft:#A29C8E; --accent:#D9805F; --key:#E08B62;
+      --good:#6DC48D; --warn:#E0765C; --on-accent:#221009;
+      --wm-color:#F1EEE2; --wm-alpha:.06;
+      --shadow: 0 2px 10px rgba(0,0,0,.4), 0 8px 28px rgba(0,0,0,.3);
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground:#16150F; --surface:#211F17; --chip:#2C2920; --line:#343126;
+    --ink:#F1EEE2; --ink-soft:#A29C8E; --accent:#D9805F; --key:#E08B62;
+    --good:#6DC48D; --warn:#E0765C; --on-accent:#221009;
+    --wm-color:#F1EEE2; --wm-alpha:.06;
+    --shadow: 0 2px 10px rgba(0,0,0,.4), 0 8px 28px rgba(0,0,0,.3);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin:0; background:var(--ground); color:var(--ink);
+    font-family:var(--font-sans); font-size:var(--step);
+    line-height:1.7; -webkit-text-size-adjust:100%;
+  }
+  .watermark {
+    position:fixed; inset:-25%; z-index:0; pointer-events:none; user-select:none;
+    display:flex; flex-wrap:wrap; align-content:center; justify-content:center;
+    gap:3.4rem 3.2rem; transform:rotate(-24deg);
+    font-family:var(--font-serif); font-weight:900; font-size:1.05rem;
+    letter-spacing:.1em; color:var(--wm-color); opacity:var(--wm-alpha); white-space:nowrap;
+  }
+  .wrap { position:relative; z-index:1; max-width:34rem; margin:0 auto; padding:2.2rem 1.15rem 3.5rem; }
+
+  a.back { display:inline-block; color:var(--ink-soft); text-decoration:none; font-size:.85rem; margin-bottom:1.2rem; }
+  a.back:hover { color:var(--accent); }
+
+  header h1 {
+    font-family:var(--font-serif); font-weight:900; line-height:1.25;
+    font-size:clamp(1.7rem,1.3rem + 2vw,2.3rem); margin:0 0 .5rem;
+  }
+  header h1 span { display:block; font-size:.5em; color:var(--accent); letter-spacing:.04em; margin-top:.5rem; }
+  .lede { color:var(--ink-soft); margin:0 0 1.6rem; font-size:.95rem; }
+
+  .card {
+    background:var(--surface); border:1px solid var(--line);
+    border-radius:1.1rem; box-shadow:var(--shadow);
+    padding:1.15rem 1.15rem 1.3rem; margin-bottom:1.15rem;
+  }
+  .card > h2 {
+    font-size:.74rem; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--accent); margin:0 0 .9rem; font-weight:700;
+  }
+  .card p { margin:0 0 .6rem; }
+  .card p:last-child { margin-bottom:0; }
+
+  .field { margin-bottom:1rem; }
+  .field:last-child { margin-bottom:0; }
+  .field label { display:block; font-size:.9rem; font-weight:600; margin-bottom:.3rem; }
+  .field .hint { display:block; font-size:.78rem; color:var(--ink-soft); font-weight:400; margin-top:.15rem; line-height:1.5; }
+  .field .row { display:flex; align-items:center; gap:.5rem; margin-top:.4rem; }
+  .field input[type=number] {
+    flex:1 1 auto; width:100%; min-width:0; font:inherit; font-variant-numeric:tabular-nums;
+    padding:.55rem .7rem; border:1px solid var(--line); border-radius:.6rem;
+    background:var(--ground); color:var(--ink);
+  }
+  .field input:focus { outline:2px solid var(--accent); outline-offset:1px; }
+  .unit { flex:0 0 auto; color:var(--ink-soft); font-size:.85rem; }
+
+  input[type=range] { width:100%; accent-color:var(--accent); margin-top:.5rem; }
+  .rate-now { font-weight:700; color:var(--key); font-variant-numeric:tabular-nums; }
+
+  button.go {
+    width:100%; font:inherit; font-weight:700; font-size:1.02rem;
+    padding:.85rem 1rem; border:0; border-radius:.8rem;
+    background:var(--accent); color:var(--on-accent); cursor:pointer;
+  }
+  button.go:active { transform:translateY(1px); }
+
+  #out { display:none; }
+  #out.on { display:block; }
+
+  .flow { display:flex; flex-direction:column; gap:.2rem; }
+  .flow .step { display:flex; justify-content:space-between; align-items:baseline; gap:1rem; padding:.55rem 0; border-bottom:1px dashed var(--line); }
+  .flow .step:last-child { border-bottom:0; }
+  .flow .k { font-size:.9rem; color:var(--ink-soft); }
+  .flow .v {
+    font-family:var(--font-serif); font-weight:900; font-variant-numeric:tabular-nums;
+    font-size:clamp(1.35rem,1.1rem + 1.4vw,1.8rem); color:var(--ink); white-space:nowrap;
+  }
+  .flow .step.hi .v { color:var(--key); font-size:clamp(1.7rem,1.3rem + 2.2vw,2.4rem); }
+  .arrow { text-align:center; color:var(--ink-soft); font-size:.8rem; line-height:1; }
+
+  table.bd { width:100%; border-collapse:collapse; font-size:.9rem; font-variant-numeric:tabular-nums; }
+  table.bd th { text-align:right; font-size:.76rem; letter-spacing:.06em; color:var(--ink-soft); padding:.35rem 0 .35rem .4rem; border-bottom:1px solid var(--line); font-weight:600; }
+  table.bd th:first-child, table.bd td:first-child { text-align:left; padding-left:0; }
+  table.bd td { text-align:right; padding:.45rem 0 .45rem .4rem; border-bottom:1px dashed var(--line); white-space:nowrap; }
+  table.bd tr:last-child td { border-bottom:0; }
+  table.bd tr.hi td { color:var(--key); font-weight:800; }
+
+  details.how { margin-top:.9rem; border-top:1px solid var(--line); padding-top:.7rem; }
+  details.how summary { cursor:pointer; font-size:.82rem; color:var(--accent); font-weight:600; list-style:none; }
+  details.how summary::-webkit-details-marker { display:none; }
+  details.how summary::before { content:"▸ "; }
+  details.how[open] summary::before { content:"▾ "; }
+  details.how .body { font-size:.85rem; color:var(--ink-soft); margin-top:.55rem; }
+  details.how code {
+    display:block; background:var(--chip); border-radius:.45rem;
+    padding:.5rem .6rem; margin:.45rem 0; font-size:.82rem;
+    font-family:ui-monospace,"SFMono-Regular",Menlo,monospace;
+    color:var(--ink); overflow-x:auto; white-space:pre-wrap;
+  }
+
+  .note { background:var(--chip); border-radius:.7rem; padding:.7rem .85rem; font-size:.84rem; color:var(--ink-soft); margin-top:.9rem; }
+  .note b { color:var(--ink); }
+
+  .section-title {
+    font-family:var(--font-serif); font-weight:900; font-size:1.35rem; line-height:1.4;
+    margin:2.2rem 0 .4rem;
+  }
+  .section-lede { color:var(--ink-soft); margin:0 0 1rem; font-size:.93rem; }
+
+  .money { border-left:.38rem solid var(--accent); }
+  .money .no { font-size:.74rem; letter-spacing:.12em; color:var(--accent); font-weight:700; }
+  .money h3 { font-family:var(--font-serif); font-weight:900; font-size:1.2rem; margin:.15rem 0 .5rem; }
+  .money ul { margin:.3rem 0 0; padding-left:1.2rem; }
+  .money li { margin:.15rem 0; }
+  .money .fig { color:var(--key); font-weight:800; font-variant-numeric:tabular-nums; }
+
+  a.next {
+    display:block; text-decoration:none; color:inherit; margin-top:.9rem;
+    background:var(--chip); border-radius:.7rem; padding:.75rem .9rem; font-size:.88rem;
+  }
+  a.next b { color:var(--accent); }
+
+  .motto { text-align:center; padding:1.4rem 1.1rem; }
+  .motto p { margin:0; font-family:var(--font-serif); font-weight:900; line-height:1.6; font-size:1.1rem; }
+  .motto p.em { color:var(--key); font-size:1.3rem; margin-top:.8rem; }
+
+  .cta { background:var(--accent); color:var(--on-accent); border-radius:1.1rem; padding:1.3rem 1.15rem; text-align:center; margin-top:1.4rem; }
+  .cta p.big { font-family:var(--font-serif); font-weight:900; font-size:1.25rem; margin:0 0 .5rem; line-height:1.4; }
+  .cta p.sub { margin:0; font-size:.9rem; opacity:.92; }
+
+  footer { margin-top:2.2rem; font-size:.82rem; color:var(--ink-soft); }
+  footer .disclaim { border-top:1px solid var(--line); padding-top:.9rem; }
+  footer .handle { color:var(--accent); font-weight:700; }
+  /* 頁尾 IG 連結：圖示＋帳號，點了開 Instagram */
+  a.handle.ig { display:inline-flex; align-items:center; gap:.3em; text-decoration:none; }
+  a.handle.ig svg { width:1.1em; height:1.1em; flex:0 0 auto; }
+  a.handle.ig:hover { opacity:.8; }
+  /* 官方 LINE 諮詢卡＋頁尾 LINE 圖示（2026-10-01） */
+  .line-cta { margin-top:2rem; padding:1.1rem 1.2rem; border:1px solid var(--line); border-radius:14px;
+              display:flex; gap:.9rem; align-items:center; flex-wrap:wrap; }
+  .line-cta > svg { width:2.6rem; height:2.6rem; flex:0 0 auto; }
+  .line-cta .txt { flex:1 1 13rem; min-width:0; }
+  .line-cta .txt b { display:block; font-size:1.02rem; margin-bottom:.2rem; }
+  .line-cta .txt p { margin:0; font-size:.9rem; color:var(--ink-soft); }
+  .line-cta a.btn { background:#06C755; color:#fff; font-weight:700; padding:.6rem 1.1rem; border-radius:999px;
+                    text-decoration:none; white-space:nowrap; }
+  .line-cta a.btn:hover { opacity:.88; }
+  a.handle.line { display:inline-flex; align-items:center; gap:.3em; text-decoration:none; }
+  a.handle.line svg { width:1.1em; height:1.1em; flex:0 0 auto; }
+  a.handle.line:hover { opacity:.8; }
+</style>
+
+<style>
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:.8rem; }
+  @media (max-width:30rem) { .two { grid-template-columns:1fr; } }
+  .two .col { background:var(--chip); border-radius:.8rem; padding:.8rem .9rem; font-size:.88rem; }
+  /* 手機盡量滿版（2026-10-12 Ivy：「蠻小的！盡量滿版」） */
+  @media (max-width:30rem) {
+    .wrap { padding:1.4rem .7rem 2.5rem; }
+    .card { padding:1rem .9rem 1.1rem; border-radius:.9rem; }
+  }
+  .two .col b { display:block; margin-bottom:.35rem; }
+  .two .yes b { color:var(--good); } .two .no b { color:var(--warn); }
+  .two ul { margin:0; padding-left:1.1rem; } .two li { margin:.15rem 0; }
+  table.rows { width:100%; border-collapse:collapse; font-size:.88rem; font-variant-numeric:tabular-nums; }
+  table.rows th { font-size:.74rem; color:var(--ink-soft); font-weight:600; text-align:left; padding:.3rem .25rem; border-bottom:1px solid var(--line); }
+  table.rows td { padding:.3rem .25rem; border-bottom:1px dashed var(--line); vertical-align:middle; }
+  table.rows input { width:100%; min-width:0; font:inherit; padding:.4rem .5rem; border:1px solid var(--line); border-radius:.5rem; background:var(--ground); color:var(--ink); }
+  table.rows td.n { color:var(--ink-soft); width:2.2rem; }
+  table.rows td.x { width:2rem; text-align:center; }
+  button.ghost { font:inherit; font-size:.85rem; padding:.45rem .8rem; border:1px solid var(--line); border-radius:.6rem; background:var(--surface); color:var(--ink); cursor:pointer; }
+  button.del { font:inherit; border:0; background:none; color:var(--ink-soft); cursor:pointer; font-size:1rem; }
+  .btnrow { display:flex; gap:.5rem; flex-wrap:wrap; margin-top:.7rem; }
+  .check { list-style:none; margin:0; padding:0; }
+  .check li { border-bottom:1px dashed var(--line); padding:.7rem 0; }
+  .check li:last-child { border-bottom:0; }
+  .check label { display:flex; gap:.6rem; align-items:flex-start; cursor:pointer; font-weight:700; }
+  .check input[type=checkbox] { width:1.15rem; height:1.15rem; margin-top:.3rem; accent-color:var(--accent); flex:0 0 auto; }
+  .check .where { font-size:.82rem; color:var(--ink-soft); margin:.25rem 0 0 1.75rem; }
+  .bar { height:.55rem; background:var(--chip); border-radius:99px; overflow:hidden; margin:.4rem 0 .2rem; }
+  .bar i { display:block; height:100%; width:0; background:var(--accent); transition:width .25s; }
+</style>
+
+<style>
+  .seg { display:flex; gap:.4rem; flex-wrap:wrap; margin-top:.4rem; }
+  .seg label { flex:1 1 auto; text-align:center; border:1px solid var(--line); border-radius:.6rem; padding:.5rem .4rem; cursor:pointer; font-size:.9rem; background:var(--ground); }
+  .seg input { display:none; }
+  .seg input:checked + span { color:var(--accent); font-weight:800; }
+  .seg label:has(input:checked) { border-color:var(--accent); }
+  .tog { display:flex; gap:.6rem; align-items:flex-start; font-size:.9rem; font-weight:600; cursor:pointer; }
+  .tog input { width:1.15rem; height:1.15rem; margin-top:.25rem; accent-color:var(--accent); flex:0 0 auto; }
+  .out { display:none; margin-top:1rem; }
+  .out.on { display:block; }
+  .tag-warn { display:inline-block; font-size:.72rem; color:var(--warn); border:1px solid var(--warn); border-radius:99px; padding:0 .45rem; margin-left:.3rem; vertical-align:middle; }
+  @media (max-width:30rem) {
+    .wrap { padding:1.4rem .7rem 2.5rem; }
+    .card { padding:1rem .9rem 1.1rem; border-radius:.9rem; }
+  }
+</style>
+
+<div class="watermark" aria-hidden="true"></div>
+
+<div class="wrap">
+
+  <header>
+    <h1>2027 生小孩新制試算<span>第一年要準備多少？政府給多少？報稅省多少？</span></h1>
+  </header>
+  <p class="lede">一頁算四件事：生小孩第一年的開銷、0 到 18 歲政府會給你多少、補助分開放跟全部花掉差多少，以及 2027 年報稅能多省多少。數字都可以換成你家的。</p>
+
+  <!-- ① 第一年 -->
+  <h2 class="section-title">① 第一年要準備多少</h2>
+  <p class="section-lede">最大的一筆，常常不是月子中心，而是請育嬰假少掉的薪水。</p>
+
+  <div class="card">
+    <h2>你家的數字</h2>
+    <div class="field">
+      <label for="s1">爸爸月薪</label>
+      <div class="row"><input type="number" id="s1" value="60000" min="0" step="1000"><span class="unit">元</span></div>
+    </div>
+    <div class="field">
+      <label for="s2">媽媽月薪</label>
+      <div class="row"><input type="number" id="s2" value="60000" min="0" step="1000"><span class="unit">元</span></div>
+    </div>
+    <div class="field">
+      <label for="m1">爸爸請育嬰留停幾個月<span class="hint">2027 年起，雙親都領滿 6 個月津貼後，可以各再多領 3 個月（最多各 9 個月）</span></label>
+      <div class="row"><input type="number" id="m1" value="6" min="0" max="9" step="1"><span class="unit">個月</span></div>
+    </div>
+    <div class="field">
+      <label for="m2">媽媽請育嬰留停幾個月</label>
+      <div class="row"><input type="number" id="m2" value="6" min="0" max="9" step="1"><span class="unit">個月</span></div>
+    </div>
+    <div class="field">
+      <label for="once">生產、月子中心、嬰兒用品<span class="hint">一次性的花費，先抓大概</span></label>
+      <div class="row"><input type="number" id="once" value="33" min="0" step="1"><span class="unit">萬</span></div>
+    </div>
+    <div class="field">
+      <label for="daily">奶粉、尿布、看醫生（一年）</label>
+      <div class="row"><input type="number" id="daily" value="18" min="0" step="1"><span class="unit">萬</span></div>
+    </div>
+  </div>
+  <button class="go" id="go1">算出第一年要準備多少</button>
+
+  <div class="out" id="out1">
+    <div class="card">
+      <h2>你家第一年</h2>
+      <table class="bd"><tbody id="t1"></tbody></table>
+      <div class="note" id="n1"></div>
+    </div>
+  </div>
+
+  <!-- ② 政府給多少 -->
+  <h2 class="section-title">② 0 到 18 歲，政府給你多少</h2>
+  <p class="section-lede">生育補助、育兒津貼、成長津貼，一胎全部加起來。</p>
+
+  <div class="card">
+    <h2>你的孩子</h2>
+    <div class="field">
+      <label>這是第幾胎</label>
+      <div class="seg">
+        <label><input type="radio" name="ord" value="5000" checked><span>第 1 胎</span></label>
+        <label><input type="radio" name="ord" value="6000"><span>第 2 胎</span></label>
+        <label><input type="radio" name="ord" value="7000"><span>第 3 胎以上</span></label>
+      </div>
+    </div>
+    <div class="field">
+      <label class="tog"><input type="checkbox" id="grow" checked><span>算進「0–18 歲成長津貼」每月 5,000 元<span class="tag-warn">規劃中</span><span class="hint">行政院規劃 2027 年上路，細節還有爭議，以正式公告為準。6 歲以後一半存進政府專戶，18 歲才領回</span></span></label>
+    </div>
+    <div class="field">
+      <label for="ret">你自己假設的年報酬率<span class="hint">用來算「分開放」會變多少。這是你的假設，不是任何保證；填 0 就是只存不投資</span></label>
+      <div class="row"><input type="number" id="ret" value="5" min="0" max="12" step="0.5"><span class="unit">%／年</span></div>
+    </div>
+  </div>
+  <button class="go" id="go2">算出政府給多少、分開放差多少</button>
+
+  <div class="out" id="out2">
+    <div class="card">
+      <h2>政府給你的錢</h2>
+      <table class="bd"><tbody id="t2"></tbody></table>
+    </div>
+    <div class="card">
+      <h2>孩子 18 歲時，手上剩多少</h2>
+      <div class="flow">
+        <div class="step"><span class="k">補助全部跟生活費混在一起花掉</span><span class="v" id="fSpend">—</span></div>
+        <div class="arrow">vs</div>
+        <div class="step hi"><span class="k">第一天就分開放，只動育兒津貼補生活</span><span class="v" id="fSplit">—</span></div>
+      </div>
+      <div class="note" id="n2"></div>
+    </div>
+  </div>
+
+  <!-- ③ 報稅 -->
+  <h2 class="section-title">③ 2027 年報稅，多省多少</h2>
+  <p class="section-lede">2027 年 5 月申報 2026 年所得時，未成年子女的免稅額從 10.1 萬提高到 <b>15.15 萬</b>，6 歲以下還可以疊加幼兒學前特別扣除額。</p>
+
+  <div class="card">
+    <h2>你家的報稅</h2>
+    <div class="field">
+      <label for="kids">未成年子女幾位</label>
+      <div class="row"><input type="number" id="kids" value="1" min="0" max="10" step="1"><span class="unit">位</span></div>
+    </div>
+    <div class="field">
+      <label for="kid6">其中 6 歲以下幾位</label>
+      <div class="row"><input type="number" id="kid6" value="1" min="0" max="10" step="1"><span class="unit">位</span></div>
+    </div>
+    <div class="field">
+      <label>你的綜所稅級距<span class="hint">不知道的話，看去年報稅單上的「適用稅率」</span></label>
+      <div class="seg">
+        <label><input type="radio" name="rate" value="5" checked><span>5%</span></label>
+        <label><input type="radio" name="rate" value="12"><span>12%</span></label>
+        <label><input type="radio" name="rate" value="20"><span>20%</span></label>
+        <label><input type="radio" name="rate" value="30"><span>30%</span></label>
+        <label><input type="radio" name="rate" value="40"><span>40%</span></label>
+      </div>
+    </div>
+  </div>
+  <button class="go" id="go3">算出報稅省多少</button>
+
+  <div class="out" id="out3">
+    <div class="card">
+      <h2>你家的報稅</h2>
+      <table class="bd"><tbody id="t3"></tbody></table>
+      <div class="note" id="n3"></div>
+    </div>
+  </div>
+
+  <div class="card motto">
+    <p>奶粉錢，你每次結帳都看得到。</p>
+    <p class="em">少掉的薪水和沒分開的補助，<br>要等帳戶變薄了才會發現。</p>
+  </div>
+
+  <div class="card">
+    <h2>這份試算</h2>
+    <div class="two">
+      <div class="col yes"><b>可以幫你</b><ul><li>算出你家第一年大概要準備多少</li><li>算出政府補助一胎總共多少</li><li>比較補助分開放和全部花掉的差距</li><li>算出 2027 年報稅大約多省多少</li></ul></div>
+      <div class="col no"><b>沒辦法幫你</b><ul><li>預測任何投資的報酬</li><li>告訴你孩子的錢該放在什麼商品</li><li>取代你家的整體財務規劃</li></ul></div>
+    </div>
+  </div>
+
+  <aside class="line-cta" aria-label="官方 LINE 諮詢">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="#06C755"/><path fill="#fff" d="M12 5.4c-4.5 0-8.1 2.9-8.1 6.4 0 3.2 2.9 5.8 6.7 6.3.3.1.6.2.7.4.1.2.1.5 0 .8l-.1.7c0 .2-.2.8.7.4.9-.4 4.9-2.9 6.6-4.9 1.2-1.3 1.6-2.6 1.6-3.7 0-3.5-3.6-6.4-8.1-6.4z"/></svg>
+    <div class="txt">
+      <b>想把你家的情況算清楚？</b>
+      <p>加入官方 LINE，輸入「諮詢」，30 分鐘免費諮詢，我會先問你幾個小問題。</p>
+    </div>
+    <a class="btn" href="https://line.me/R/ti/p/@062buxpy" target="_blank" rel="noopener">加入官方 LINE →</a>
+  </aside>
+
+  <footer>
+    <p class="disclaim">本頁為一般性試算，<b>不構成投資建議</b>。生產、月子、日常開銷與報酬率都是假設，請換成你家的數字。育嬰留職停薪津貼以 2027 年就業保險投保薪資上限 50,600 元（勞動部 2026/12/3 預告草案，以正式公告為準）的八成計算；成長津貼為行政院規劃、尚未定案；育兒津貼第 1／2／3 胎以上每月 5,000／6,000／7,000 元，以 6 年計；專戶金額未計專戶收益。報稅部分依 2026/9/11 公布之所得稅法第 17 條（未成年子女免稅額 15.15 萬元）及幼兒學前特別扣除額（第 1 名 15 萬、第 2 名以上每人 22.5 萬）估算，實際適用條件以財政部公告為準。</p>
+    <p>本頁所有計算都在你的裝置上完成，<b>不會上傳、不會儲存任何資料</b>。</p>
+    <p><a class="handle ig" href="https://www.instagram.com/ivy_073/" target="_blank" rel="noopener" aria-label="Instagram @ivy_073"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>@ivy_073</a>　<a class="handle line" href="https://line.me/R/ti/p/@062buxpy" target="_blank" rel="noopener" aria-label="官方 LINE"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="#06C755"/><path fill="#fff" d="M12 5.4c-4.5 0-8.1 2.9-8.1 6.4 0 3.2 2.9 5.8 6.7 6.3.3.1.6.2.7.4.1.2.1.5 0 .8l-.1.7c0 .2-.2.8.7.4.9-.4 4.9-2.9 6.6-4.9 1.2-1.3 1.6-2.6 1.6-3.7 0-3.5-3.6-6.4-8.1-6.4z"/></svg>官方 LINE</a>　2026／12</p>
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  var wm = document.querySelector('.watermark');
+  function fillWM() {
+    if (!wm) return;
+    var n = Math.ceil((window.innerWidth * window.innerHeight) / 14000) + 12;
+    n = Math.min(Math.max(n, 24), 160);
+    if (wm.childElementCount === n) return;
+    wm.textContent = '';
+    for (var i = 0; i < n; i++) { var s = document.createElement('span'); s.textContent = '@ivy_073'; wm.appendChild(s); }
+  }
+  fillWM(); window.addEventListener('resize', fillWM);
+
+  var $ = function (id) { return document.getElementById(id); };
+  var num = function (id) { var v = parseFloat($(id).value); return isFinite(v) && v > 0 ? v : 0; };
+  var pick = function (name) { return parseFloat(document.querySelector('input[name="' + name + '"]:checked').value); };
+  function wan(v) { return (Math.round(v / 1000) / 10).toLocaleString('zh-TW') + ' 萬'; }
+  function money(v) { return Math.round(v).toLocaleString('zh-TW') + ' 元'; }
+  function row(k, v, hi) { return '<tr' + (hi ? ' class="hi"' : '') + '><td>' + k + '</td><td>' + v + '</td></tr>'; }
+  function show(id) { $(id).classList.add('on'); $(id).scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+
+  var CAP = 50600, BIRTH = 100000;
+
+  // ① 第一年
+  function calc1() {
+    var s1 = num('s1'), s2 = num('s2');
+    var m1 = Math.min(num('m1'), 9), m2 = Math.min(num('m2'), 9);
+    var a1 = Math.min(s1, CAP) * 0.8, a2 = Math.min(s2, CAP) * 0.8;
+    var loss = (s1 - a1) * m1 + (s2 - a2) * m2;
+    var once = Math.max(num('once') * 10000 - BIRTH, 0), daily = num('daily') * 10000;
+    var total = once + daily + loss;
+    var items = [['生產、月子、用品（扣掉生育補助 10 萬）', once], ['奶粉、尿布、看醫生', daily], ['請育嬰假少掉的薪水', loss]];
+    var max = Math.max(once, daily, loss);
+    var h = '';
+    items.forEach(function (it) { h += row(it[0], wan(it[1]), it[1] === max && max > 0); });
+    h += row('<b>第一年合計</b>', '<b>' + wan(total) + '</b>');
+    $('t1').innerHTML = h;
+    $('n1').innerHTML = '育嬰津貼一個月最多 <b>' + money(CAP * 0.8) + '</b>（投保薪資上限 50,600 元 × 八成）。' +
+      (loss === max && loss > 0 ? '你家最大的一筆是<b>少掉的薪水</b>——它不會出現在任何一張收據上。' : '');
+    show('out1');
+  }
+
+  // ② 政府給多少＋分開放
+  function calc2() {
+    var ca = pick('ord'), grow = $('grow').checked, r = Math.pow(1 + num('ret') / 100, 1 / 12) - 1;
+    var careTotal = ca * 72, growTotal = grow ? 5000 * 216 : 0, acct = grow ? 2500 * 144 : 0;
+    var total = BIRTH + careTotal + growTotal;
+    var h = row('生育補助（出生一次）', wan(BIRTH)) + row('育兒津貼 ' + ca.toLocaleString('zh-TW') + ' 元 × 6 年', wan(careTotal));
+    if (grow) h += row('成長津貼 5,000 元 × 18 年（規劃中）', wan(growTotal));
+    h += row('<b>一胎合計</b>', '<b>' + wan(total) + '</b>', true);
+    $('t2').innerHTML = h;
+    // 分開放：生育補助一次投入；成長津貼家長可領的部分（0–6 歲 5,000、6 歲後 2,500）每月投入；育兒津貼拿去補生活
+    var b = BIRTH;
+    for (var m = 0; m < 216; m++) { var c = grow ? (m < 72 ? 5000 : 2500) : 0; b = (b + c) * (1 + r); }
+    $('fSpend').textContent = wan(acct);
+    $('fSplit').textContent = wan(b + acct);
+    $('n2').innerHTML = '「全部花掉」只剩下政府專戶裡的錢' + (grow ? '（6 歲後每月 2,500 × 12 年）' : '（沒算成長津貼就沒有專戶）') +
+      '。「分開放」是把生育補助 10 萬' + (grow ? '加上每個月可領的成長津貼' : '') + '，第一天就放進孩子自己的帳戶，以你假設的年報酬 ' + num('ret') + '% 滾到 18 歲，再加上專戶。<br>一樣的補助、一樣的生活費，差別只在<b>第一天有沒有分開放</b>。';
+    show('out2');
+  }
+
+  // ③ 報稅
+  function calc3() {
+    var n = Math.round(num('kids')), k = Math.min(Math.round(num('kid6')), n), rate = pick('rate') / 100;
+    var exNew = n * 151500, exOld = n * 101000;
+    var pre = k > 0 ? 150000 + (k - 1) * 225000 : 0;
+    var h = row('未成年子女免稅額（新制 15.15 萬 × ' + n + ' 位）', money(exNew)) +
+            row('比舊制多出的免稅額', money(exNew - exOld)) +
+            row('幼兒學前特別扣除額（' + k + ' 位）', money(pre)) +
+            row('<b>新制比舊制多省的稅</b>', '<b>' + money((exNew - exOld) * rate) + '</b>', true) +
+            row('<b>免稅額＋幼兒扣除額，總共少繳</b>', '<b>' + money((exNew + pre) * rate) + '</b>', true);
+    $('t3').innerHTML = h;
+    $('n3').innerHTML = '用你的稅率 ' + (rate * 100) + '% 估算。免稅額跟幼兒學前特別扣除額<b>可以疊加</b>；實際能省多少，要看你家整體的所得和扣除項目。';
+    show('out3');
+  }
+
+  $('go1').addEventListener('click', calc1);
+  $('go2').addEventListener('click', calc2);
+  $('go3').addEventListener('click', calc3);
+})();
+</script>
