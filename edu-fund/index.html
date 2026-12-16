@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>教育金試算</title>
+<style>
+  /* ── 沿用 Ivy 圖卡系統色票，與各懶人包內頁同一套 ── */
+  :root {
+    --ground:#F3F1E4; --surface:#FCFDF5; --chip:#E9E6DB; --line:#DEDACD;
+    --ink:#1A1A16; --ink-soft:#6C6860; --accent:#B86048; --key:#C9603F;
+    --good:#4EA86C; --warn:#C65842; --on-accent:#FFF0E1;
+    --shadow: 0 2px 10px rgba(26,26,22,.07), 0 8px 28px rgba(26,26,22,.05);
+    --wm-color:#1A1A16; --wm-alpha:.075;
+    --font-sans: "Noto Sans TC","PingFang TC","Hiragino Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+    --font-serif: "Noto Serif TC","Songti TC","PingFang TC",serif;
+    --step: clamp(.9rem,.86rem + .2vw,1rem);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground:#16150F; --surface:#211F17; --chip:#2C2920; --line:#343126;
+      --ink:#F1EEE2; --ink-soft:#A29C8E; --accent:#D9805F; --key:#E08B62;
+      --good:#6DC48D; --warn:#E0765C; --on-accent:#221009;
+      --wm-color:#F1EEE2; --wm-alpha:.06;
+      --shadow: 0 2px 10px rgba(0,0,0,.4), 0 8px 28px rgba(0,0,0,.3);
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground:#16150F; --surface:#211F17; --chip:#2C2920; --line:#343126;
+    --ink:#F1EEE2; --ink-soft:#A29C8E; --accent:#D9805F; --key:#E08B62;
+    --good:#6DC48D; --warn:#E0765C; --on-accent:#221009;
+    --wm-color:#F1EEE2; --wm-alpha:.06;
+    --shadow: 0 2px 10px rgba(0,0,0,.4), 0 8px 28px rgba(0,0,0,.3);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin:0; background:var(--ground); color:var(--ink);
+    font-family:var(--font-sans); font-size:var(--step);
+    line-height:1.7; -webkit-text-size-adjust:100%;
+  }
+  .watermark {
+    position:fixed; inset:-25%; z-index:0; pointer-events:none; user-select:none;
+    display:flex; flex-wrap:wrap; align-content:center; justify-content:center;
+    gap:3.4rem 3.2rem; transform:rotate(-24deg);
+    font-family:var(--font-serif); font-weight:900; font-size:1.05rem;
+    letter-spacing:.1em; color:var(--wm-color); opacity:var(--wm-alpha); white-space:nowrap;
+  }
+  .wrap { position:relative; z-index:1; max-width:34rem; margin:0 auto; padding:2.2rem 1.15rem 3.5rem; }
+
+  a.back { display:inline-block; color:var(--ink-soft); text-decoration:none; font-size:.85rem; margin-bottom:1.2rem; }
+  a.back:hover { color:var(--accent); }
+
+  header h1 {
+    font-family:var(--font-serif); font-weight:900; line-height:1.25;
+    font-size:clamp(1.7rem,1.3rem + 2vw,2.3rem); margin:0 0 .5rem;
+  }
+  header h1 span { display:block; font-size:.5em; color:var(--accent); letter-spacing:.04em; margin-top:.5rem; }
+  .lede { color:var(--ink-soft); margin:0 0 1.6rem; font-size:.95rem; }
+
+  .card {
+    background:var(--surface); border:1px solid var(--line);
+    border-radius:1.1rem; box-shadow:var(--shadow);
+    padding:1.15rem 1.15rem 1.3rem; margin-bottom:1.15rem;
+  }
+  .card > h2 {
+    font-size:.74rem; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--accent); margin:0 0 .9rem; font-weight:700;
+  }
+
+  .field { margin-bottom:1rem; }
+  .field:last-child { margin-bottom:0; }
+  .field label { display:block; font-size:.9rem; font-weight:600; margin-bottom:.3rem; }
+  .field .hint { display:block; font-size:.78rem; color:var(--ink-soft); font-weight:400; margin-top:.15rem; line-height:1.5; }
+  .field .row { display:flex; align-items:center; gap:.5rem; margin-top:.4rem; }
+  .field input[type=number] {
+    flex:1 1 auto; width:100%; min-width:0; font:inherit; font-variant-numeric:tabular-nums;
+    padding:.55rem .7rem; border:1px solid var(--line); border-radius:.6rem;
+    background:var(--ground); color:var(--ink);
+  }
+  .field input:focus { outline:2px solid var(--accent); outline-offset:1px; }
+  .unit { flex:0 0 auto; color:var(--ink-soft); font-size:.85rem; }
+
+  input[type=range] { width:100%; accent-color:var(--accent); margin-top:.5rem; }
+  .rate-now { font-weight:700; color:var(--key); font-variant-numeric:tabular-nums; }
+
+  button.go {
+    width:100%; font:inherit; font-weight:700; font-size:1.02rem;
+    padding:.85rem 1rem; border:0; border-radius:.8rem;
+    background:var(--accent); color:var(--on-accent); cursor:pointer;
+  }
+  button.go:active { transform:translateY(1px); }
+
+  #out { display:none; }
+  #out.on { display:block; }
+
+  .big-num {
+    font-family:var(--font-serif); font-weight:900;
+    font-size:clamp(2.1rem,1.4rem + 3.4vw,3.1rem);
+    line-height:1.12; color:var(--key); margin:.2rem 0 .1rem;
+    font-variant-numeric:tabular-nums;
+  }
+  .big-cap { font-size:.8rem; letter-spacing:.1em; color:var(--ink-soft); margin:0; }
+  .big-sub { font-size:.9rem; color:var(--ink-soft); margin-top:.55rem; }
+
+  table.bd { width:100%; border-collapse:collapse; font-size:.9rem; font-variant-numeric:tabular-nums; }
+  table.bd th { text-align:left; font-size:.76rem; letter-spacing:.06em; color:var(--ink-soft); padding:.35rem 0; border-bottom:1px solid var(--line); font-weight:600; }
+  table.bd th:last-child, table.bd td:last-child { text-align:right; }
+  table.bd td { padding:.45rem 0; border-bottom:1px dashed var(--line); }
+  table.bd tr:last-child td { border-bottom:0; }
+  table.bd td:last-child { white-space:nowrap; font-weight:600; }
+  table.bd tr.hi td { color:var(--key); font-weight:800; }
+
+  details.how { margin-top:.9rem; border-top:1px solid var(--line); padding-top:.7rem; }
+  details.how summary { cursor:pointer; font-size:.82rem; color:var(--accent); font-weight:600; list-style:none; }
+  details.how summary::-webkit-details-marker { display:none; }
+  details.how summary::before { content:"▸ "; }
+  details.how[open] summary::before { content:"▾ "; }
+  details.how .body { font-size:.85rem; color:var(--ink-soft); margin-top:.55rem; }
+  details.how code {
+    display:block; background:var(--chip); border-radius:.45rem;
+    padding:.5rem .6rem; margin:.45rem 0; font-size:.82rem;
+    font-family:ui-monospace,"SFMono-Regular",Menlo,monospace;
+    color:var(--ink); overflow-x:auto; white-space:pre-wrap;
+  }
+
+  .note { background:var(--chip); border-radius:.7rem; padding:.7rem .85rem; font-size:.84rem; color:var(--ink-soft); margin-top:.9rem; }
+  .note b { color:var(--ink); }
+
+  .cta { background:var(--accent); color:var(--on-accent); border-radius:1.1rem; padding:1.3rem 1.15rem; text-align:center; margin-top:1.4rem; }
+  .cta p.big { font-family:var(--font-serif); font-weight:900; font-size:1.25rem; margin:0 0 .5rem; line-height:1.4; }
+  .cta p.sub { margin:0; font-size:.9rem; opacity:.92; }
+
+  footer { margin-top:2.2rem; font-size:.82rem; color:var(--ink-soft); }
+  footer .disclaim { border-top:1px solid var(--line); padding-top:.9rem; }
+  footer .handle { color:var(--accent); font-weight:700; }
+  /* 頁尾 IG 連結：圖示＋帳號，點了開 Instagram */
+  a.handle.ig { display:inline-flex; align-items:center; gap:.3em; text-decoration:none; }
+  a.handle.ig svg { width:1.1em; height:1.1em; flex:0 0 auto; }
+  a.handle.ig:hover { opacity:.8; }
+  /* 官方 LINE 諮詢卡＋頁尾 LINE 圖示（2026-10-01） */
+  .line-cta { margin-top:2rem; padding:1.1rem 1.2rem; border:1px solid var(--line); border-radius:14px;
+              display:flex; gap:.9rem; align-items:center; flex-wrap:wrap; }
+  .line-cta > svg { width:2.6rem; height:2.6rem; flex:0 0 auto; }
+  .line-cta .txt { flex:1 1 13rem; min-width:0; }
+  .line-cta .txt b { display:block; font-size:1.02rem; margin-bottom:.2rem; }
+  .line-cta .txt p { margin:0; font-size:.9rem; color:var(--ink-soft); }
+  .line-cta a.btn { background:#06C755; color:#fff; font-weight:700; padding:.6rem 1.1rem; border-radius:999px;
+                    text-decoration:none; white-space:nowrap; }
+  .line-cta a.btn:hover { opacity:.88; }
+  a.handle.line { display:inline-flex; align-items:center; gap:.3em; text-decoration:none; }
+  a.handle.line svg { width:1.1em; height:1.1em; flex:0 0 auto; }
+  a.handle.line:hover { opacity:.8; }
+  .rate-row { display:flex; align-items:center; gap:.5rem; margin-top:.4rem; }
+  .rate-row input[type=number] { flex:0 0 6.5rem; }
+  .warn-txt { display:none; font-size:.8rem; color:var(--warn); margin-top:.35rem; }
+  .warn-txt.on { display:block; }
+  .big-num.bad { color:var(--warn); }
+  table.bd tr.bad td { color:var(--warn); }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:.7rem; }
+  .two div { background:var(--chip); border-radius:.7rem; padding:.7rem .8rem; font-size:.85rem; }
+  .two b { display:block; color:var(--accent); margin-bottom:.25rem; font-size:.82rem; }
+  .two ul { margin:0; padding-left:1.1rem; color:var(--ink-soft); }
+  @media (max-width:420px){ .two { grid-template-columns:1fr; } }
+</style>
+<style>
+  /* 藏青＋金色（2026-12-17 Ivy 選定，之後新懶人包沿用）；不跟系統深淺色切換 */
+  :root, :root:not([data-theme="light"]), :root[data-theme="dark"] {
+    --ground:#0D1828; --surface:#15233A; --chip:#1D2E49; --line:#2A3C5A;
+    --ink:#EEF2F8; --ink-soft:#A6B3C7; --accent:#C9A45C; --key:#DDB96E;
+    --good:#7FC79A; --warn:#E8836A; --on-accent:#111827;
+    --wm-color:#EEF2F8; --wm-alpha:.05;
+    --shadow: 0 2px 12px rgba(0,0,0,.45);
+  }
+</style></head><body>
+
+<div class="watermark" aria-hidden="true"></div>
+
+<div class="wrap">
+
+  <header>
+    <h1>教育金試算<span>每月存一點、只存幾年，能幫孩子付多少？</span></h1>
+  </header>
+  <p class="lede">
+    教育金不是只有十八歲的大學學費。安親、才藝、補習，從國小就開始花了。
+    填你家的數字，看看這筆錢撐不撐得到孩子大學畢業。
+  </p>
+
+  <div class="card">
+    <h2>① 存錢：從孩子出生開始</h2>
+    <div class="field">
+      <label for="monthly">每個月存多少</label>
+      <div class="row"><input type="number" id="monthly" value="15000" min="0" step="1000" inputmode="numeric"><span class="unit">元／月</span></div>
+    </div>
+    <div class="field">
+      <label for="years">存幾年就停
+        <span class="hint">停了以後不再放錢進去，這筆錢也先不動</span>
+      </label>
+      <div class="row"><input type="number" id="years" value="5" min="1" max="18" inputmode="numeric"><span class="unit">年</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>② 用錢：孩子幾歲開始拿</h2>
+    <div class="field">
+      <label for="startAge">從孩子幾歲開始拿
+        <span class="hint">一直拿到高中畢業（17 歲）</span>
+      </label>
+      <div class="row"><input type="number" id="startAge" value="9" min="1" max="17" inputmode="numeric"><span class="unit">歲</span></div>
+    </div>
+    <div class="field">
+      <label for="w1">國小到高中，每年拿多少
+        <span class="hint">安親、才藝、補習的補貼</span>
+      </label>
+      <div class="row"><input type="number" id="w1" value="70000" min="0" step="5000" inputmode="numeric"><span class="unit">元／年</span></div>
+    </div>
+    <div class="field">
+      <label for="w2">大學四年（18～21 歲），每年拿多少</label>
+      <div class="row"><input type="number" id="w2" value="120000" min="0" step="5000" inputmode="numeric"><span class="unit">元／年</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>③ 年報酬假設</h2>
+    <div class="field">
+      <label for="rateIn">你想用幾 % 來算
+        <span class="hint">可以直接打數字，也可以拉下面的桿子（0～10%）</span>
+      </label>
+      <div class="rate-row"><input type="number" id="rateIn" value="5" min="0" max="10" step="0.1" inputmode="decimal"><span class="unit">%／年</span></div>
+      <input type="range" id="rate" min="0" max="10" step="0.5" value="5" aria-label="年報酬假設">
+      <span class="warn-txt" id="rateWarn">假設越高，越要確認自己承受得住波動。教育金的特性是「用錢那天不能等」。</span>
+    </div>
+  </div>
+
+  <button class="go" id="calc">算出我的教育金</button>
+
+  <div id="out">
+
+    <div class="card">
+      <h2>你的結果</h2>
+      <p class="big-cap" id="bigCap">大學畢業時，帳戶大約還剩</p>
+      <p class="big-num" id="big">—</p>
+      <p class="big-sub" id="bigSub"></p>
+      <table class="bd" style="margin-top:.8rem">
+        <tr><td>你自己總共放進去</td><td id="tIn">—</td></tr>
+        <tr><td>這個帳戶總共幫你付了</td><td id="tOut">—</td></tr>
+        <tr class="hi"><td>大學畢業時還剩</td><td id="tLeft">—</td></tr>
+      </table>
+      <div class="note" id="whyNote"></div>
+      <details class="how">
+        <summary>每一年的帳戶餘額</summary>
+        <div class="body">
+          <table class="bd">
+            <thead><tr><th>孩子幾歲</th><th>這年拿走</th><th>年底剩下</th></tr></thead>
+            <tbody id="yearTable"></tbody>
+          </table>
+        </div>
+      </details>
+      <details class="how">
+        <summary>這個數字怎麼算</summary>
+        <div class="body">
+          把你填的年報酬換算成每個月的報酬，每月月底存入，存滿你填的年數就停。
+          孩子每長大一歲的那天，從帳戶拿出當年要用的錢，剩下的繼續放著。
+          <code>月報酬 ＝ (1 ＋ 年報酬)^(1/12) − 1</code>
+          這是固定報酬的情境試算，沒有算進稅費與通膨。
+        </div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>如果報酬沒那麼好</h2>
+      <table class="bd">
+        <thead><tr><th>年報酬假設</th><th>大學畢業時</th></tr></thead>
+        <tbody id="rateTable"></tbody>
+      </table>
+      <div class="note">
+        <b>實際上，哪有辦法剛好每年都賺一樣多？</b>
+        孩子要用錢的那一天，不會等市場漲回來。
+        所以規劃教育金，要看的不只是報酬好的時候，也要看報酬差的時候，錢還夠不夠用。
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>這份試算</h2>
+      <div class="two">
+        <div><b>能幫你</b><ul><li>看到存多少、存幾年，大概能撐多久</li><li>看到報酬差一點，結果差多少</li></ul></div>
+        <div><b>不能幫你</b><ul><li>告訴你這筆錢該放在哪裡</li><li>保證任何報酬或金額</li></ul></div>
+      </div>
+    </div>
+
+    <div class="cta">
+      <p class="big">算出來的數字，<br>跟你想的一樣嗎？</p>
+      <p class="sub">
+        這張表只算量級。<br>
+        這筆錢要怎麼放、放多保守，<br>
+        跟你家的收入、孩子的年紀都有關係。
+      </p>
+    </div>
+
+  </div>
+
+  <aside class="line-cta" aria-label="官方 LINE 諮詢">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="#06C755"/><path fill="#fff" d="M12 5.4c-4.5 0-8.1 2.9-8.1 6.4 0 3.2 2.9 5.8 6.7 6.3.3.1.6.2.7.4.1.2.1.5 0 .8l-.1.7c0 .2-.2.8.7.4.9-.4 4.9-2.9 6.6-4.9 1.2-1.3 1.6-2.6 1.6-3.7 0-3.5-3.6-6.4-8.1-6.4z"/></svg>
+    <div class="txt">
+      <b>想把自己的狀況算清楚？</b>
+      <p>加入官方 LINE，輸入「諮詢」，我會先問你幾個小問題。</p>
+    </div>
+    <a class="btn" href="https://line.me/R/ti/p/@062buxpy" target="_blank" rel="noopener">加入官方 LINE →</a>
+  </aside>
+
+  <footer>
+    <p class="disclaim">
+      本頁為情境試算，假設每年固定報酬、每月底投入、每年提領，<b>未計稅費與通膨</b>。
+      實際報酬有波動，提領金額與帳戶餘額不保證。以上金額為教育費補貼，不代表涵蓋全部支出。
+      <b>不構成個案建議，也不是任何特定商品的推介</b>；年報酬率為你自行輸入的假設值。
+    </p>
+    <p>本頁所有計算都在你的裝置上完成，<b>不會上傳、不會儲存任何資料</b>。</p>
+    <p><a class="handle ig" href="https://www.instagram.com/ivy_073/" target="_blank" rel="noopener" aria-label="Instagram @ivy_073"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>@ivy_073</a>　<a class="handle line" href="https://line.me/R/ti/p/@062buxpy" target="_blank" rel="noopener" aria-label="官方 LINE"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="#06C755"/><path fill="#fff" d="M12 5.4c-4.5 0-8.1 2.9-8.1 6.4 0 3.2 2.9 5.8 6.7 6.3.3.1.6.2.7.4.1.2.1.5 0 .8l-.1.7c0 .2-.2.8.7.4.9-.4 4.9-2.9 6.6-4.9 1.2-1.3 1.6-2.6 1.6-3.7 0-3.5-3.6-6.4-8.1-6.4z"/></svg>官方 LINE</a>　2026／12</p>
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  var wm = document.querySelector('.watermark');
+  function fillWM() {
+    if (!wm) return;
+    var n = Math.ceil((window.innerWidth * window.innerHeight) / 14000) + 12;
+    n = Math.min(Math.max(n, 24), 160);
+    if (wm.childElementCount === n) return;
+    wm.textContent = '';
+    for (var i = 0; i < n; i++) { var s = document.createElement('span'); s.textContent = '@ivy_073'; wm.appendChild(s); }
+  }
+  fillWM();
+  window.addEventListener('resize', fillWM);
+
+  var $ = function (id) { return document.getElementById(id); };
+  var num = function (id) { var v = parseFloat($(id).value); return isFinite(v) ? v : 0; };
+  var clamp = function (v, lo, hi) { return Math.min(Math.max(v, lo), hi); };
+  function wan(v) { return (Math.round(v / 1000) / 10).toLocaleString('zh-TW') + ' 萬'; }
+  function money(v) { return Math.round(v).toLocaleString('zh-TW') + ' 元'; }
+
+  var LAST = 21, MID_END = 17, UNI_START = 18;
+
+  // 第 k 年底＝孩子滿 k 歲那天。第 1～存幾年：每月月底存入；從開始拿的年齡到 17 歲：每年拿國小到高中的錢；18～21 歲：每年拿大學的錢
+  function sim(p, ratePct) {
+    var i = Math.pow(1 + ratePct / 100, 1 / 12) - 1;
+    var b = 0, paidIn = 0, out = 0, short = null, rows = [];
+    for (var k = 1; k <= LAST; k++) {
+      for (var m = 0; m < 12; m++) { b *= 1 + i; if (k <= p.years) { b += p.monthly; paidIn += p.monthly; } }
+      var w = 0;
+      if (k >= p.startAge && k <= MID_END) w += p.w1;
+      if (k >= UNI_START) w += p.w2;
+      var got = 0;
+      if (w > 0) {
+        if (b < w - 0.5 && short === null) short = k;
+        got = Math.min(w, Math.max(b, 0));
+        out += got; b -= got;
+      }
+      rows.push([k, got, w, b]);
+    }
+    return { left: b, paidIn: paidIn, out: out, short: short, rows: rows };
+  }
+
+  var rateEl = $('rate'), rateIn = $('rateIn');
+  function curRate() { return clamp(num('rateIn'), 0, 10); }
+  function syncWarn() { $('rateWarn').classList.toggle('on', curRate() > 6); }
+  rateEl.addEventListener('input', function () { rateIn.value = rateEl.value; syncWarn(); if ($('out').classList.contains('on')) calc(); });
+  rateIn.addEventListener('input', function () { rateEl.value = curRate(); syncWarn(); if ($('out').classList.contains('on')) calc(); });
+  rateIn.addEventListener('change', function () { rateIn.value = curRate(); });
+
+  function params() {
+    return {
+      monthly: Math.max(num('monthly'), 0),
+      years: clamp(Math.round(num('years')), 1, 18),
+      startAge: clamp(Math.round(num('startAge')), 1, 17),
+      w1: Math.max(num('w1'), 0),
+      w2: Math.max(num('w2'), 0)
+    };
+  }
+
+  function calc() {
+    var p = params(), r = curRate(), s = sim(p, r);
+
+    if (s.short !== null) {
+      $('bigCap').textContent = '照這個假設，錢會在這一年不夠用';
+      $('big').textContent = '孩子 ' + s.short + ' 歲';
+      $('big').classList.add('bad');
+      $('bigSub').textContent = '那一年起，帳戶付不出你填的金額，要另外準備。';
+    } else {
+      $('bigCap').textContent = '大學畢業時，帳戶大約還剩';
+      $('big').textContent = wan(s.left);
+      $('big').classList.remove('bad');
+      $('bigSub').textContent = '年報酬假設 ' + r.toFixed(1) + '%';
+    }
+    $('tIn').textContent = money(s.paidIn);
+    $('tOut').textContent = money(s.out);
+    $('tLeft').textContent = money(Math.max(s.left, 0));
+
+    $('whyNote').innerHTML = s.out > s.paidIn
+      ? '<b>明明只存了 ' + wan(s.paidIn) + '，怎麼付得出 ' + wan(s.out) + '？</b>因為錢是分好幾年拿的。每年只拿走一部分，其他的錢都還在帳戶裡繼續長。'
+      : '<b>付出去的錢，沒有比存進去的多。</b>可能是報酬假設比較低，或是要拿的錢比存的多。可以調整看看存幾年、每月存多少。';
+
+    var yr = '';
+    s.rows.forEach(function (row) {
+      var lack = row[2] > row[1] + 0.5;
+      yr += '<tr' + (lack ? ' class="bad"' : '') + '><td>' + row[0] + ' 歲</td><td>' +
+            (row[2] > 0 ? money(row[1]) + (lack ? '（不足）' : '') : '—') + '</td><td>' + money(Math.max(row[3], 0)) + '</td></tr>';
+    });
+    $('yearTable').innerHTML = yr;
+
+    var list = [0, 2, 3, 5];
+    if (list.indexOf(r) === -1) list.push(r);
+    list.sort(function (a, b) { return a - b; });
+    var rows = '';
+    list.forEach(function (x) {
+      var t = sim(p, x);
+      var cell = t.short !== null ? '孩子 ' + t.short + ' 歲就不夠' : '還剩 ' + wan(t.left);
+      rows += '<tr class="' + (x === r ? 'hi' : '') + (t.short !== null ? ' bad' : '') + '"><td>' + x.toFixed(1) + '%' + (x === r ? '（你填的）' : '') + '</td><td>' + cell + '</td></tr>';
+    });
+    $('rateTable').innerHTML = rows;
+
+    $('out').classList.add('on');
+  }
+
+  $('calc').addEventListener('click', function () { calc(); $('out').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  syncWarn();
+})();
+</script>
+</body></html>
